@@ -48,6 +48,17 @@ estática de `public/index.html`. A URL analisada continua **nunca sendo
 acessada**: ela viaja só até a função, que inspeciona o texto e devolve o
 laudo; o histórico segue no `localStorage` do navegador.
 
+## Decisão de persistência: histórico só no teu navegador
+
+Uso público, sem conta, uma inspeção por vez. O `localStorage` guarda
+**só as últimas 12 inspeções deste navegador** (URL, nota, nível e
+hora — botão "limpar" apaga) pra você reinspecionar sem colar de novo.
+Isso **não** vai pra banco/Blob no servidor de propósito: URL suspeita
+que chegou pra você é dado teu; guardar no servidor criaria um
+histórico centralizado de links que as pessoas receberam, sem conta
+pra isolar ninguém. No navegador, o histórico é só teu e some quando
+você limpa.
+
 ## Como testar
 
 ```bash
