@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspeção Postal — Detector de Phishing por URL</title>
+<style>
+  :root{
+    --pardo:#c39a5b; --pardo-escuro:#a87f42; --etiqueta:#f7efdb; --etiqueta-2:#efe2c4;
+    --tinta:#1a1712; --azul:#1f4e79; --azul-claro:#2c6aa5; --amarelo:#f5b301;
+    --amarelo-escuro:#9a6b00; --linha:#8a6d3b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--tinta);
+    font-family:Georgia,'Times New Roman',serif;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 3px, transparent 3px 7px),
+      linear-gradient(160deg,#d3ab6d, var(--pardo) 45%, var(--pardo-escuro));
+    min-height:100vh; padding:28px 18px 48px;
+  }
+  .folha{max-width:1120px;margin:0 auto}
+  /* ---------- cabeçalho ---------- */
+  header{
+    background:var(--azul); color:#f7efdb; border:3px solid var(--tinta);
+    box-shadow:6px 6px 0 rgba(26,23,18,.55); padding:18px 24px;
+    display:flex; justify-content:space-between; gap:20px; align-items:center;
+  }
+  header .org{font-family:'Courier New',monospace; letter-spacing:.28em; font-size:12px; text-transform:uppercase; color:var(--amarelo)}
+  header h1{margin:4px 0 2px; font-size:34px; letter-spacing:.02em; text-transform:uppercase}
+  header p{margin:0; font-style:italic; opacity:.92}
+  .selo-wrap{flex:0 0 auto; padding:7px;
+    background-image:radial-gradient(circle at center, #d3ab6d 3.6px, transparent 4.2px);
+    background-size:13px 13px; background-position:-6px -6px;}
+  .selo{background:var(--etiqueta); color:var(--azul); text-align:center; padding:10px 14px 8px; width:118px}
+  .selo .valor{font-size:30px; font-weight:900; line-height:1}
+  .selo .legenda{font-family:'Courier New',monospace; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; margin-top:4px}
+  .selo .emblema{font-size:22px; line-height:1.1}
+  /* ---------- etiquetas ---------- */
+  .grade{display:grid; grid-template-columns:1fr 1.25fr; gap:26px; margin-top:26px; align-items:start}
+  @media(max-width:900px){.grade{grid-template-columns:1fr} header h1{font-size:25px}}
+  .etiqueta{
+    background:linear-gradient(180deg,var(--etiqueta),var(--etiqueta-2));
+    border:2px solid var(--tinta); box-shadow:6px 6px 0 rgba(26,23,18,.45);
+    padding:20px 22px; position:relative;
+  }
+  .etiqueta::before{content:""; position:absolute; inset:7px; border:1.5px dashed var(--linha); pointer-events:none}
+  .etiqueta > *{position:relative}
+  .rotulo{font-family:'Courier New',monospace; font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--azul); border-bottom:2px solid var(--tinta); padding-bottom:6px; margin:0 0 14px; display:flex; justify-content:space-between}
+  label.campo{font-family:'Courier New',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; display:block; margin-bottom:6px}
+  .linha-url{display:flex; gap:10px}
+  input[type=text]{
+    flex:1; min-width:0; font-family:'Courier New',monospace; font-size:15px;
+    padding:12px; border:2px solid var(--tinta); background:#fffdf4; color:var(--tinta);
+  }
+  input[type=text]:focus{outline:3px solid var(--amarelo); outline-offset:1px}
+  button{
+    font-family:'Courier New',monospace; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    background:var(--amarelo); color:var(--tinta); border:2px solid var(--tinta);
+    padding:12px 18px; cursor:pointer; box-shadow:3px 3px 0 var(--tinta);
+  }
+  button:hover{transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--tinta)}
+  button:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--tinta)}
+  button.secundario{background:var(--etiqueta); padding:7px 12px; font-size:12px}
+  .aviso{font-size:13.5px; font-style:italic; margin:12px 0 0}
+  .erro{background:var(--amarelo); border:2px solid var(--tinta); padding:10px 12px; margin-top:14px; font-weight:700; display:none}
+  .codigo-barras{height:44px; margin-top:18px;
+    background:repeating-linear-gradient(90deg,var(--tinta) 0 2px,transparent 2px 5px,var(--tinta) 5px 6px,transparent 6px 11px,var(--tinta) 11px 15px,transparent 15px 18px);}
+  .codigo-num{font-family:'Courier New',monospace; letter-spacing:.5em; text-align:center; font-size:12px; margin-top:4px}
+  /* exemplos + histórico */
+  .amostras{display:flex; flex-wrap:wrap; gap:8px}
+  .amostra{font-family:'Courier New',monospace; font-size:12px; background:#fffdf4; border:1.5px dashed var(--linha);
+    padding:7px 10px; cursor:pointer; text-align:left; box-shadow:none; text-transform:none; letter-spacing:0; font-weight:400}
+  .amostra:hover{border-color:var(--tinta); background:var(--amarelo)}
+  table.registro{width:100%; border-collapse:collapse; font-family:'Courier New',monospace; font-size:12.5px}
+  table.registro th{text-align:left; letter-spacing:.14em; text-transform:uppercase; font-size:10.5px; border-bottom:2px solid var(--tinta); padding:4px 6px}
+  table.registro td{border-bottom:1px dotted var(--linha); padding:6px; vertical-align:top}
+  table.registro tr.item{cursor:pointer}
+  table.registro tr.item:hover td{background:rgba(245,179,1,.28)}
+  .nota-mini{font-weight:900; padding:1px 7px; border:1.5px solid var(--tinta); background:#fffdf4; white-space:nowrap}
+  .nota-mini.alta{background:var(--amarelo)}
+  .vazio{font-style:italic; font-size:14px}
+  /* ---------- resultado ---------- */
+  .destinatario{font-family:'Courier New',monospace; font-size:13px; word-break:break-all; background:#fffdf4;
+    border:1.5px solid var(--linha); padding:10px 12px; margin-bottom:16px}
+  .destinatario b{color:var(--azul)}
+  .topo-resultado{display:flex; gap:22px; align-items:center; flex-wrap:wrap}
+  .nota-grande{text-align:center}
+  .nota-grande .numero{font-size:64px; font-weight:900; line-height:1}
+  .nota-grande .de{font-family:'Courier New',monospace; font-size:11px; letter-spacing:.2em; text-transform:uppercase}
+  .carimbo{
+    font-family:'Courier New',monospace; font-weight:900; text-transform:uppercase; letter-spacing:.14em;
+    border:4px double currentColor; padding:10px 16px; transform:rotate(-6deg);
+    font-size:19px; mix-blend-mode:multiply; opacity:.92; text-align:center;
+  }
+  .carimbo.baixo{color:var(--azul)}
+  .carimbo.atencao{color:var(--amarelo-escuro)}
+  .carimbo.alto,.carimbo.critico{color:var(--tinta); background:var(--amarelo)}
+  .nivel-txt{font-size:15px}
+  .nivel-txt b{text-transform:uppercase; letter-spacing:.08em}
+  .regua{margin:18px 0 4px; height:20px; border:2px solid var(--tinta); position:relative;
+    background:linear-gradient(90deg,#bcd3e8 0 20%, #f3d27a 20% 40%, var(--amarelo) 40% 65%, #e08a00 65% 100%)}
+  .regua .marcador{position:absolute; top:-7px; width:4px; height:30px; background:var(--tinta)}
+  .regua .marcador::after{content:"▼"; position:absolute; top:-17px; left:-7px; font-size:14px}
+  .escala{display:flex; justify-content:space-between; font-family:'Courier New',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase}
+  .resumo{font-size:16.5px; margin:14px 0 4px}
+  h2.secao{font-family:'Courier New',monospace; font-size:12px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--azul); border-bottom:2px solid var(--tinta); padding-bottom:5px; margin:22px 0 12px}
+  .achado{display:flex; gap:14px; padding:11px 0; border-bottom:1px dotted var(--linha)}
+  .achado:last-child{border-bottom:none}
+  .pontos{flex:0 0 auto; font-family:'Courier New',monospace; font-weight:900; background:var(--amarelo);
+    border:2px solid var(--tinta); padding:4px 8px; height:fit-content; box-shadow:2px 2px 0 var(--tinta)}
+  .achado h3{margin:0 0 3px; font-size:16.5px}
+  .achado .evidencia{font-family:'Courier New',monospace; font-size:12.5px; background:#fffdf4; border:1px dashed var(--linha); padding:2px 7px; display:inline-block; margin-bottom:5px; word-break:break-all}
+  .achado p{margin:0; font-size:14.5px; line-height:1.45}
+  ul.bons, ul.recs{margin:0; padding-left:20px; font-size:14.5px; line-height:1.55}
+  ul.bons li::marker{content:"✓ "; color:var(--azul); font-weight:900}
+  ul.recs li::marker{content:"▸ "; color:var(--amarelo-escuro); font-weight:900}
+  .instrucoes{background:#fffdf4; border:2px solid var(--tinta); padding:14px 18px; margin-top:6px}
+  .instrucoes h2.secao{margin-top:0}
+  footer{max-width:1120px; margin:26px auto 0; font-family:'Courier New',monospace; font-size:12px;
+    letter-spacing:.06em; text-align:center; color:#3d2c12}
+  .oculto{display:none}
+</style>
+</head>
+<body>
+<div class="folha">
+  <header>
+    <div>
+      <div class="org">Serviço de Inspeção Postal · Triagem de Encomendas Digitais</div>
+      <h1>Detector de Phishing por URL</h1>
+      <p>Confira o endereço antes de abrir a encomenda — sem acessar o destino suspeito.</p>
+    </div>
+    <div class="selo-wrap"><div class="selo">
+      <div class="emblema">✉</div>
+      <div class="valor">0</div>
+      <div class="legenda">cliques no<br>link suspeito</div>
+    </div></div>
+  </header>
+
+  <div class="grade">
+    <div>
+      <section class="etiqueta">
+        <p class="rotulo"><span>Formulário de inspeção</span><span>Nº 001</span></p>
+        <label class="campo" for="url">Endereço suspeito (cole aqui, sem abrir)</label>
+        <div class="linha-url">
+          <input type="text" id="url" placeholder="ex.: http://banco-seguro-login.top/conta" autocomplete="off" spellcheck="false">
+          <button id="inspecionar" type="button">Inspecionar</button>
+        </div>
+        <p class="aviso">A inspeção é só sobre o <b>texto</b> do endereço: nenhum acesso é feito ao site, nem DNS, nem download. Pode colar sem medo.</p>
+        <div class="erro" id="erro"></div>
+        <div class="codigo-barras" aria-hidden="true"></div>
+        <div class="codigo-num">BR 2026 PHISH 001</div>
+      </section>
+
+      <section class="etiqueta" style="margin-top:26px">
+        <p class="rotulo"><span>Amostras para teste</span><span>fictícias</span></p>
+        <div class="amostras" id="amostras"></div>
+        <p class="aviso">Endereços ilustrativos para ver a triagem funcionando — nada é acessado.</p>
+      </section>
+
+      <section class="etiqueta" style="margin-top:26px">
+        <p class="rotulo"><span>Registro de entrada</span><span>histórico local</span></p>
+        <div id="historico"></div>
+        <p class="aviso">Guardado só neste navegador (localStorage). Clique numa linha para reinspecionar.</p>
+        <button class="secundario" id="limpar" type="button">Limpar registro</button>
+      </section>
+    </div>
+
+    <section class="etiqueta" id="resultado-box">
+      <p class="rotulo"><span>Laudo da inspeção</span><span id="laudo-num">aguardando encomenda</span></p>
+      <div id="resultado">
+        <p class="vazio">Nenhuma encomenda na bancada ainda. Cole um endereço suspeito ao lado — ou pegue uma das amostras — e aperte <b>Inspecionar</b>.</p>
+        <p class="vazio">O laudo mostra a nota de risco (0–100), cada sinal encontrado explicado um a um e o que fazer em seguida.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>TRIAGEM HEURÍSTICA — NÃO É VEREDITO ABSOLUTO · EM CASO DE DÚVIDA, CONFIRME PELO CANAL OFICIAL</footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CHAVE = "detectorPhishingHistorico";
+const AMOSTRAS = [
+  "https://www.nubank.com.br",
+  "http://203.0.113.45/paypal/login-verify",
+  "https://paypal.com.conta-verificada.xyz/login",
+  "http://banco-seguro-login-atualize.top/conta/suspensa",
+  "https://bit.ly/3xYzAbc",
+  "https://www.correios.com.br/rastreio"
+];
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function classeNivel(nivel){
+  return {"Baixo":"baixo","Atenção":"atencao","Alto":"alto","Crítico":"critico"}[nivel] || "atencao";
+}
+
+async function inspecionar(url){
+  const erro = $("erro");
+  erro.style.display = "none";
+  let resp;
+  try{
+    resp = await fetch("/api/analisar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  }catch(e){
+    erro.textContent = "Não consegui falar com o servidor local. Ele ainda está rodando?";
+    erro.style.display = "block"; return;
+  }
+  const dados = await resp.json();
+  if(!resp.ok){
+    erro.textContent = dados.erro || "Não consegui inspecionar esse endereço.";
+    erro.style.display = "block"; return;
+  }
+  mostrar(dados);
+  registrar(dados);
+}
+
+function mostrar(r){
+  $("laudo-num").textContent = "domínio: " + r.dominio;
+  const achados = r.achados.length ? r.achados.map(a => `
+    <div class="achado">
+      <div class="pontos">+${a.pontos}</div>
+      <div>
+        <h3>${esc(a.titulo)}</h3>
+        <span class="evidencia">${esc(a.evidencia)}</span>
+        <p>${esc(a.explicacao)}</p>
+      </div>
+    </div>`).join("")
+    : `<p class="vazio">Nenhum item retido: a estrutura do endereço não apresenta os sinais clássicos de golpe.</p>`;
+  const bons = r.sinaisBons.length
+    ? `<h2 class="secao">Sinais a favor</h2><ul class="bons">${r.sinaisBons.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>` : "";
+  $("resultado").innerHTML = `
+    <div class="destinatario"><b>DESTINATÁRIO REAL:</b> ${esc(r.host)}<br><b>ENDEREÇO COMPLETO:</b> ${esc(r.urlOriginal)}</div>
+    <div class="topo-resultado">
+      <div class="nota-grande"><div class="numero">${r.nota}</div><div class="de">nota de risco / 100</div></div>
+      <div>
+        <div class="carimbo ${classeNivel(r.nivel)}">${esc(r.carimbo)}</div>
+        <p class="nivel-txt" style="margin:12px 0 0">Nível de risco: <b>${esc(r.nivel)}</b></p>
+      </div>
+    </div>
+    <div class="regua"><div class="marcador" style="left:calc(${r.nota}% - 2px)"></div></div>
+    <div class="escala"><span>0 liberada</span><span>20 atenção</span><span>40 alto</span><span>65 crítico</span><span>100</span></div>
+    <p class="resumo">${esc(r.resumo)}</p>
+    <h2 class="secao">Itens retidos na inspeção (${r.achados.length})</h2>
+    ${achados}
+    ${bons}
+    <div class="instrucoes">
+      <h2 class="secao">Instruções ao destinatário</h2>
+      <ul class="recs">${r.recomendacoes.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
+    </div>`;
+}
+
+function lerHistorico(){
+  try{ return JSON.parse(localStorage.getItem(CHAVE)) || []; }catch(e){ return []; }
+}
+function registrar(r){
+  const h = lerHistorico().filter(x => x.url !== r.urlOriginal);
+  h.unshift({url:r.urlOriginal, nota:r.nota, nivel:r.nivel,
+             hora:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})});
+  localStorage.setItem(CHAVE, JSON.stringify(h.slice(0,12)));
+  desenharHistorico();
+}
+function desenharHistorico(){
+  const h = lerHistorico();
+  if(!h.length){ $("historico").innerHTML = `<p class="vazio">Nenhuma inspeção registrada ainda.</p>`; return; }
+  $("historico").innerHTML = `<table class="registro">
+    <tr><th>Hora</th><th>Endereço</th><th>Nota</th></tr>
+    ${h.map(x=>`<tr class="item" data-url="${esc(x.url)}">
+      <td>${esc(x.hora)}</td>
+      <td>${esc(x.url.length>44 ? x.url.slice(0,44)+"…" : x.url)}</td>
+      <td><span class="nota-mini ${x.nota>=40?"alta":""}">${x.nota} · ${esc(x.nivel)}</span></td>
+    </tr>`).join("")}
+  </table>`;
+  document.querySelectorAll("#historico tr.item").forEach(tr=>{
+    tr.addEventListener("click",()=>{ $("url").value = tr.dataset.url; inspecionar(tr.dataset.url); });
+  });
+}
+
+$("amostras").innerHTML = AMOSTRAS.map(u=>`<button type="button" class="amostra" data-url="${esc(u)}">${esc(u)}</button>`).join("");
+document.querySelectorAll(".amostra").forEach(b=>{
+  b.addEventListener("click",()=>{ $("url").value = b.dataset.url; inspecionar(b.dataset.url); });
+});
+$("inspecionar").addEventListener("click",()=>inspecionar($("url").value));
+$("url").addEventListener("keydown",e=>{ if(e.key==="Enter") inspecionar($("url").value); });
+$("limpar").addEventListener("click",()=>{ localStorage.removeItem(CHAVE); desenharHistorico(); });
+desenharHistorico();
+
+const inicial = new URLSearchParams(location.search).get("url");
+if(inicial){ $("url").value = inicial; inspecionar(inicial); }
+</script>
+</body>
+</html>
