@@ -48,15 +48,15 @@ estática de `public/index.html`. A URL analisada continua **nunca sendo
 acessada**: ela viaja só até a função, que inspeciona o texto e devolve o
 laudo; o histórico segue no `localStorage` do navegador.
 
-## Decisão de persistência: histórico só no teu navegador
+## Decisão de persistência: histórico só no seu navegador
 
 Uso público, sem conta, uma inspeção por vez. O `localStorage` guarda
 **só as últimas 12 inspeções deste navegador** (URL, nota, nível e
-hora — botão "limpar" apaga) pra você reinspecionar sem colar de novo.
-Isso **não** vai pra banco/Blob no servidor de propósito: URL suspeita
-que chegou pra você é dado teu; guardar no servidor criaria um
+hora — botão "limpar" apaga) para você reinspecionar sem colar de novo.
+Isso **não** vai para banco/Blob no servidor de propósito: URL suspeita
+que chegou para você é dado seu; guardar no servidor criaria um
 histórico centralizado de links que as pessoas receberam, sem conta
-pra isolar ninguém. No navegador, o histórico é só teu e some quando
+para isolar ninguém. No navegador, o histórico é só seu e some quando
 você limpa.
 
 ## Como testar
@@ -88,7 +88,7 @@ redirecionamento embutido, entradas inválidas e o teto da nota em 100.
 | Encurtador | `bit.ly`, `tinyurl` etc. escondem o destino final |
 | Palavras de urgência/login | `conta-suspensa`, `verifique`, `resgate`, `atualize`… |
 | Hífens e dígitos demais | Assinatura de domínio registrado às pressas |
-| Entropia alta / sem vogais | Nome com cara de gerado por algoritmo (DGA) |
+| Entropia alta / sem vogais | Nome com aparência de gerado por algoritmo (DGA) |
 | Sem HTTPS ou sem esquema | Senha e cartão viajariam em texto puro |
 | URL muito longa, porta estranha, muito `%XX` | Truques para esconder o destino da leitura humana |
 | Parâmetro de redirecionamento | Outro destino embutido dentro da URL |
@@ -111,7 +111,7 @@ Níveis: **0–19 Baixo** · **20–39 Atenção** · **40–64 Alto** · **65�
 - **HTTPS não é selo de honestidade**: golpista também emite certificado
   grátis. Por isso HTTPS entra como sinal a favor, nunca como absolvição.
 - Na dúvida, o caminho continua sendo o de sempre: não usar o link, abrir o
-  app oficial ou digitar o endereço conhecido você mesmo.
+  app oficial ou digitar o endereço conhecido por conta própria.
 
 ## Estrutura
 
